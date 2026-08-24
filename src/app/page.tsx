@@ -14,6 +14,7 @@ import {
   Globe,
   Diamond,
   Settings,
+  Laugh,
 } from "lucide-react";
 
 const menu = [
@@ -27,6 +28,7 @@ const menu = [
   { id: "dropship", label: "Dropshipping", icon: Truck, lock: "PRO" },
   { id: "marketing", label: "AI Marketing", icon: Megaphone, lock: "PRO" },
   { id: "domains", label: "Domains", icon: Globe },
+  { id: "jokes", label: "Joke Generator", icon: Laugh },
   { id: "subscriptions", label: "Subscriptions", icon: Diamond },
   { id: "settings", label: "Settings", icon: Settings },
 ];
@@ -93,6 +95,8 @@ export default function Dashboard() {
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiResult, setAiResult] = useState<any>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [jokeLoading, setJokeLoading] = useState(false);
+  const [joke, setJoke] = useState<any>(null);
   const [toastMsg, setToastMsg] = useState("");
 
   const showToast = (msg: string) => {
@@ -112,6 +116,21 @@ export default function Dashboard() {
     setAiResult(data);
     setAiLoading(false);
     showToast("✨ AI content generated!");
+  };
+
+  const generateJoke = async () => {
+    setJokeLoading(true);
+    try {
+      const res = await fetch("/api/jokes");
+      const data = await res.json();
+      if (data.success) {
+        setJoke(data);
+        showToast("😂 New joke loaded!");
+      }
+    } catch (err) {
+      showToast("❌ Failed to load joke");
+    }
+    setJokeLoading(false);
   };
 
   const subscribe = async (plan: string) => {
@@ -379,10 +398,78 @@ export default function Dashboard() {
               </>
             )}
 
+            {/* JOKE GENERATOR */}
+            {activeTab === "jokes" && (
+              <div className="max-w-2xl mx-auto">
+                <div className="text-center mb-8">
+                  <h3 className="font-serif text-3xl font-bold mb-2">😂 Joke Generator</h3>
+                  <p className="text-gray-500">
+                    Get a random laugh with our joke API integration
+                  </p>
+                </div>
+
+                <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl p-8 border border-purple-200 mb-6">
+                  {joke ? (
+                    <div className="space-y-4">
+                      <div className="text-lg font-semibold text-charcoal">
+                        {joke.setup}
+                      </div>
+                      <div className="text-2xl font-bold text-gold">
+                        {joke.punchline}
+                      </div>
+                      <div className="flex gap-2 text-xs text-gray-500 pt-4 border-t border-purple-200">
+                        <span className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full">
+                          Type: {joke.type}
+                        </span>
+                        <span className="px-3 py-1 bg-pink-100 text-pink-700 rounded-full">
+                          ID: {joke.id}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <div className="text-5xl mb-4">🤔</div>
+                      <p className="text-gray-500 mb-4">
+                        No joke loaded yet. Click the button below to get started!
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={generateJoke}
+                  disabled={jokeLoading}
+                  className="w-full py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold rounded-xl hover:shadow-lg transition-all disabled:opacity-50"
+                >
+                  {jokeLoading ? "⏳ Loading..." : "😂 Get New Joke"}
+                </button>
+
+                <div className="mt-8 grid grid-cols-3 gap-4">
+                  <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
+                    <div className="text-2xl mb-2">🔗</div>
+                    <p className="text-sm font-semibold">External API</p>
+                    <p className="text-xs text-gray-500 mt-1">JokeAPI</p>
+                  </div>
+                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-center">
+                    <div className="text-2xl mb-2">⚡</div>
+                    <p className="text-sm font-semibold">Fast & Reliable</p>
+                    <p className="text-xs text-gray-500 mt-1">Real-time jokes</p>
+                  </div>
+                  <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 text-center">
+                    <div className="text-2xl mb-2">🆓</div>
+                    <p className="text-sm font-semibold">Free to Use</p>
+                    <p className="text-xs text-gray-500 mt-1">No API key needed</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* SUBSCRIPTIONS */}
             {activeTab === "subscriptions" && (
               <div className="max-w-6xl">
-                <h3 className="font-serif text-2xl font-bold mb-8">Choose Your Plan</h3>
+                <h3 className="font-serif text-2xl font-bold mb-8">
+                  Choose Your Plan
+                </h3>
                 <div className="grid grid-cols-4 gap-4">
                   {plans.map((plan) => (
                     <div
@@ -400,11 +487,18 @@ export default function Dashboard() {
                           </span>
                         </div>
                       )}
-                      <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold mb-4 ${plan.badgeColor}`}>
+                      <span
+                        className={`inline-block px-3 py-1 rounded-full text-xs font-bold mb-4 ${plan.badgeColor}`}
+                      >
                         {plan.badge}
                       </span>
-                      <h3 className="font-serif text-xl font-bold mb-1">{plan.name}</h3>
-                      <p className="text-3xl font-bold text-gold mb-6">{plan.price}<span className="text-sm text-gray-500">/mo</span></p>
+                      <h3 className="font-serif text-xl font-bold mb-1">
+                        {plan.name}
+                      </h3>
+                      <p className="text-3xl font-bold text-gold mb-6">
+                        {plan.price}
+                        <span className="text-sm text-gray-500">/mo</span>
+                      </p>
                       <button
                         onClick={() => subscribe(plan.name)}
                         className={`w-full py-3 rounded-lg font-semibold mb-6 transition-all ${
